@@ -13,8 +13,8 @@ async function getAccessToken(): Promise<string> {
     return cachedToken.token;
   }
 
-  const clientId = "ev9ZwYLOcoD5wWnzruNWlixyAH3kVnh6"; // process.env.AMADEUS_CLIENT_ID;
-  const clientSecret = "492LW6sEGJD2V7gh"; // process.env.AMADEUS_CLIENT_SECRET;
+  const clientId = process.env.AMADEUS_CLIENT_ID;
+  const clientSecret = process.env.AMADEUS_CLIENT_SECRET;
 
   if (!clientId || !clientSecret) {
     throw new Error(
@@ -28,6 +28,7 @@ async function getAccessToken(): Promise<string> {
     client_secret: clientSecret,
   });
 
+  console.log("Requesting token from Amadeus...");
   const tokenRes = await fetch(AMADEUS_TOKEN_URL, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -54,17 +55,25 @@ export async function GET(request: NextRequest) {
     const keyword = searchParams.get("keyword") || "";
     const countryCode = searchParams.get("countryCode") || "IN";
 
+    // const token = await getAccessToken();
+    console.log("Fetching access token...");
     const token = await getAccessToken();
+    console.log("Access token received:", token);
 
     const url = `${AMADEUS_BASE}?subType=CITY,AIRPORT&keyword=${encodeURIComponent(
       keyword
     )}&countryCode=${countryCode}`;
+    console.log("Constructing Amadeus API URL...");
+    console.log("URL:", url);
+
+    console.log("Sending request to Amadeus API...");
 
     const resp = await fetch(url, {
       headers: {
         Authorization: `Bearer ${token}`,
       },
     });
+    console.log("Response status:", resp.status);
 
     if (!resp.ok) {
       const err = await resp.text();
